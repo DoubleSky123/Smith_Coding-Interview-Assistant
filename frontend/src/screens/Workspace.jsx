@@ -8,7 +8,7 @@ import RichText from '../lib/RichText.jsx'
 import { preloadPython, runPythonTests } from '../python/runner.js'
 
 const TIME_UP =
-  'Time\'s up. Use the "Finish Coding" button to move on. We\'ll review whatever you have now.'
+  'Time\'s up. Use the "Finish Coding & Continue" button to move on. We\'ll review whatever you have now.'
 
 const nowIso = () => new Date().toISOString()
 
@@ -101,7 +101,13 @@ export default function Workspace({ task, session, setSession, onFinish }) {
           Smith<em>.</em>
         </div>
         <div className="topbar-sep"></div>
-        <div className="topbar-stage">Coding</div>
+        <div className="topbar-stage">
+          <span className="stage-step active">1 · Coding</span>
+          <span className="stage-sep"> › </span>
+          <span className="stage-step">2 · Follow-up</span>
+          <span className="stage-sep"> › </span>
+          <span className="stage-step">3 · Review</span>
+        </div>
         <div className={timerClass} role="timer" aria-label="Time remaining">
           {formatClock(secsLeft)}
         </div>
@@ -109,14 +115,21 @@ export default function Workspace({ task, session, setSession, onFinish }) {
           <button className="btn btn-secondary btn-sm" onClick={runTests} disabled={running || finishing}>
             ▶ Run Demo Tests
           </button>
-          <button className="btn btn-primary btn-sm" onClick={finish} disabled={finishing}>
-            {finishing ? 'Checking code…' : 'Finish Coding'}
-          </button>
+          <div className="ws-finish-wrap">
+            <span className="ws-finish-hint">Next: follow-up questions</span>
+            <button className="btn btn-primary btn-sm" onClick={finish} disabled={finishing}>
+              {finishing ? 'Checking code…' : 'Finish Coding & Continue →'}
+            </button>
+          </div>
         </div>
       </div>
 
       <div className="ws-body">
         <div className="ws-left">
+          <div className="ws-start-hint">
+            <span className="ws-start-icon">▸</span>
+            <span><strong>Start here:</strong> Read the problem, then ask the AI Interviewer if anything is unclear.</span>
+          </div>
           <div className="task-toggle-bar" onClick={() => setTaskOpen((o) => !o)}>
             <span className="task-toggle-label">📋 {task.title} — task spec</span>
             <button className="task-toggle-btn">{taskOpen ? '▾ hide' : '▸ show'}</button>
@@ -176,7 +189,7 @@ export default function Workspace({ task, session, setSession, onFinish }) {
             messages={session.chats.iv}
             pending={pending.iv}
             onSend={(text) => send('iv', text)}
-            placeholder="Ask the interviewer…"
+            placeholder="Ask about requirements, constraints, or edge cases..."
             hidden={tab !== 'iv'}
           />
           <ChatPanel

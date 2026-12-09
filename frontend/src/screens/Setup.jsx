@@ -45,6 +45,22 @@ export default function Setup({ task, onStart }) {
           </div>
         </div>
 
+        <div className="setup-steps">
+          <div className="setup-steps-title">How it works</div>
+          <div className="setup-step">
+            <div className="setup-step-num">1</div>
+            <div><strong>Understand the problem</strong> — Read the task and clarify requirements with the AI Interviewer.</div>
+          </div>
+          <div className="setup-step">
+            <div className="setup-step-num">2</div>
+            <div><strong>Write and verify your code</strong> — Implement your solution, use the AI Coding Assistant when needed, and run tests.</div>
+          </div>
+          <div className="setup-step">
+            <div className="setup-step-num">3</div>
+            <div><strong>Explain and review</strong> — Answer follow-up questions and review your interview performance.</div>
+          </div>
+        </div>
+
         <div className="setup-cta">
           <button className="btn btn-primary btn-lg" onClick={onStart}>
             Start Interview →

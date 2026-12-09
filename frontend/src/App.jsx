@@ -7,7 +7,7 @@ import Setup from './screens/Setup.jsx'
 import Workspace from './screens/Workspace.jsx'
 
 const WELCOME =
-  "Welcome. Take a moment to read through the task description — no rush. Feel free to ask clarifying questions about anything in the spec before you start coding. When you're ready, start writing in the editor."
+  "Welcome. Take a moment to read through the task description — no rush. Feel free to ask clarifying questions about anything in the spec before you start coding. When you're ready, start writing in the editor.\n\nTip: Use the input below to ask clarifying questions about requirements, constraints, or edge cases."
 
 function newSession(task) {
   return {

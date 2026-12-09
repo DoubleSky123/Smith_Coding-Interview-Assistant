@@ -31,7 +31,13 @@ export default function Review({ task, session, saveState, onRestart }) {
           Smith<em>.</em>
         </div>
         <div className="topbar-sep"></div>
-        <div className="topbar-stage">Session Review</div>
+        <div className="topbar-stage">
+          <span className="stage-step done">1 · Coding</span>
+          <span className="stage-sep"> › </span>
+          <span className="stage-step done">2 · Follow-up</span>
+          <span className="stage-sep"> › </span>
+          <span className="stage-step active">3 · Review</span>
+        </div>
       </div>
       <div className="rv-inner">
         <div className="rv-h1">Session Complete</div>

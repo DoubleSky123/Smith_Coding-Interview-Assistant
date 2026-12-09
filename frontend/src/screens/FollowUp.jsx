@@ -22,7 +22,13 @@ export default function FollowUp({ task, session, setSession, onDone }) {
           Smith<em>.</em>
         </div>
         <div className="topbar-sep"></div>
-        <div className="topbar-stage">Follow-up Questions</div>
+        <div className="topbar-stage">
+          <span className="stage-step done">1 · Coding</span>
+          <span className="stage-sep"> › </span>
+          <span className="stage-step active">2 · Follow-up</span>
+          <span className="stage-sep"> › </span>
+          <span className="stage-step">3 · Review</span>
+        </div>
         <div className="ws-timer" style={{ marginLeft: 'auto' }}>
           {formatClock(secsLeft)} remaining
         </div>
@@ -33,6 +39,9 @@ export default function FollowUp({ task, session, setSession, onDone }) {
           <div className="fu-code-view">{session.code}</div>
         </div>
         <div className="fu-main">
+          <div className="fu-intro">
+            Now explain your solution. Answer the interviewer&apos;s questions before reviewing your performance.
+          </div>
           <div className="fu-steps">
             {questions.map((_, j) => (
               <div key={j} className={`fu-dot${j < step ? ' done' : j === step ? ' cur' : ''}`}></div>
