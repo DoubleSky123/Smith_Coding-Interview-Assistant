@@ -1,69 +1,74 @@
 import { useEffect, useRef, useState } from 'react'
+import { ArrowUp, CodeXml, MessagesSquare, RotateCcw } from 'lucide-react'
 import RichText from '../lib/RichText.jsx'
 
-export default function ChatPanel({ title, messages, pending, onSend, placeholder, hidden }) {
-  const [draft, setDraft] = useState('')
-  const listRef = useRef(null)
-  const inputRef = useRef(null)
+export const roles = {
+  iv: {
+    title: 'AI Interviewer', Icon: MessagesSquare, label: 'Interviewer',
+    detail: 'Clarifies requirements and asks about your reasoning.',
+    placeholder: 'Ask about requirements…',
+    prompt: 'Should I include cancelled orders?',
+  },
+  ca: {
+    title: 'AI Coding Assistant', Icon: CodeXml, label: 'Coding help',
+    detail: 'Offers hints, Python examples and debugging help.',
+    placeholder: 'Ask for a hint or code review…',
+    prompt: 'How can I check repeated customers?',
+  },
+}
 
+export default function ChatPanel({ name, messages, pending, onSend, hidden, disabled }) {
+  const { title, Icon, detail, placeholder, prompt } = roles[name]
+  const [draft, setDraft] = useState('')
+  const list = useRef(null)
+  const input = useRef(null)
   useEffect(() => {
-    const el = listRef.current
-    if (el) el.scrollTop = el.scrollHeight
-  }, [messages.length, pending, hidden])
+    if (!hidden) list.current.scrollTop = list.current.scrollHeight
+  }, [messages, pending, hidden])
 
   function send() {
-    const text = draft.trim()
-    if (!text || pending) return
-    onSend(text)
+    if (!draft.trim() || pending || disabled) return
+    onSend(draft.trim())
     setDraft('')
-    if (inputRef.current) inputRef.current.style.height = 'auto'
+    input.current.focus()
   }
 
   return (
-    <div className="ai-panel" hidden={hidden}>
-      <div className="chat-msgs" ref={listRef} aria-live="polite">
+    <section className={'chat ' + name} hidden={hidden} aria-label={title}>
+      <div className="role-line">
+        <Icon /><div><strong>{title}</strong><p>{detail}</p></div>
+      </div>
+      <div className="messages" ref={list} role="log" aria-label={title + ' messages'}>
         {messages.map((m, i) => (
-          <div key={i} className={`msg ${m.role === 'user' ? 'user' : 'ai'}${m.error ? ' error' : ''}`}>
-            <div className="msg-who">{m.role === 'user' ? 'You' : title}</div>
-            <div className="msg-bub">
-              <RichText text={m.content} />
-            </div>
+          <div key={i} className={'message ' + m.role}>
+            <strong>{m.role === 'user' ? 'You' : title}</strong>
+            <div className={m.error ? 'error' : 'bubble'}><RichText text={m.content} /></div>
+            {m.error && i === messages.length - 1 &&
+              <button className="btn" disabled={disabled || pending} onClick={() => onSend(messages[i - 1].content, true)}>
+                <RotateCcw /> Retry message
+              </button>}
           </div>
         ))}
-        {pending && (
-          <div className="msg ai">
-            <div className="msg-who">{title}</div>
-            <div className="dots" aria-label={`${title} is typing`}>
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-          </div>
-        )}
+        {!messages.some(m => m.role === 'user') &&
+          <button className="prompt" disabled={disabled} onClick={() => { setDraft(prompt); input.current.focus() }}>
+            Try asking<br /><strong>{prompt}</strong>
+          </button>}
+        {pending && <p role="status">{title} is replying…</p>}
       </div>
-      <div className="chat-input-row">
-        <textarea
-          ref={inputRef}
-          className="chat-input"
-          rows={1}
-          placeholder={placeholder}
-          value={draft}
-          onChange={(e) => {
-            setDraft(e.target.value)
-            e.target.style.height = 'auto'
-            e.target.style.height = Math.min(e.target.scrollHeight, 100) + 'px'
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
+      <div className="composer">
+        <textarea ref={input} rows={2} aria-label={'Message ' + title} placeholder={placeholder}
+          value={draft} onChange={e => setDraft(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault()
               send()
             }
           }}
         />
-        <button className="send-btn" onClick={send} disabled={pending} aria-label="Send">
-          ↑
+        <button className="btn primary" onClick={send} disabled={disabled || pending || !draft.trim()} aria-label={'Send to ' + title}>
+          <ArrowUp />
         </button>
       </div>
-    </div>
+    </section>
   )
 }

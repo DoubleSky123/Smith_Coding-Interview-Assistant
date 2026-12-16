@@ -17,9 +17,9 @@ from dotenv import load_dotenv
 load_dotenv()  # must run before importing ai, which reads env at import time
 
 import anthropic  # noqa: E402
-from fastapi import FastAPI, HTTPException  # noqa: E402
+from fastapi import FastAPI, HTTPException, Query  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
-from pydantic import BaseModel, ConfigDict, Field  # noqa: E402
+from pydantic import UUID4, BaseModel, ConfigDict, Field  # noqa: E402
 
 import ai  # noqa: E402
 from scripted_ai import scripted_reply  # noqa: E402
@@ -129,21 +129,34 @@ class SessionIn(BaseModel):
     # only task_id is required so the shape can evolve without backend changes.
     model_config = ConfigDict(extra="allow")
     task_id: str
+    session_id: UUID4 | None = None
 
 
 @app.post("/api/sessions", status_code=201)
 def save_session(session: SessionIn):
-    session_id = uuid.uuid4().hex
-    with closing(db()) as conn, conn:
-        conn.execute(
-            "INSERT INTO sessions (id, task_id, created_at, data) VALUES (?, ?, ?, ?)",
-            (session_id, session.task_id, datetime.now(timezone.utc).isoformat(), json.dumps(session.model_dump())),
-        )
+    if session.task_id not in TASKS_BY_ID:
+        raise HTTPException(404, "Task not found")
+    # A lost response can cause a retry after the original write succeeded.
+    session_id = (session.session_id or uuid.uuid4()).hex
+    payload = session.model_dump(mode="json", exclude={"session_id"})
+    try:
+        with closing(db()) as conn, conn:
+            cursor = conn.execute(
+                """INSERT INTO sessions (id, task_id, created_at, data) VALUES (?, ?, ?, ?)
+                   ON CONFLICT(id) DO NOTHING""",
+                (session_id, session.task_id, datetime.now(timezone.utc).isoformat(), json.dumps(payload)),
+            )
+            if not cursor.rowcount:
+                row = conn.execute("SELECT data FROM sessions WHERE id = ?", (session_id,)).fetchone()
+                if json.loads(row["data"]) != payload:
+                    raise HTTPException(409, "This session ID already belongs to a different submission.")
+    except sqlite3.OperationalError as exc:
+        raise HTTPException(503, "Storage is unavailable. Try saving again in a moment.") from exc
     return {"id": session_id}
 
 
 @app.get("/api/sessions")
-def list_sessions(limit: int = 50):
+def list_sessions(limit: int = Query(50, ge=1, le=200)):
     with closing(db()) as conn:
         rows = conn.execute(
             "SELECT id, task_id, created_at FROM sessions ORDER BY created_at DESC LIMIT ?", (limit,)

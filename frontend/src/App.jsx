@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import ProtoBar from './components/ProtoBar.jsx'
 import { api } from './lib/api.js'
 import FollowUp from './screens/FollowUp.jsx'
 import Review from './screens/Review.jsx'
@@ -7,10 +6,11 @@ import Setup from './screens/Setup.jsx'
 import Workspace from './screens/Workspace.jsx'
 
 const WELCOME =
-  "Welcome. Take a moment to read through the task description — no rush. Feel free to ask clarifying questions about anything in the spec before you start coding. When you're ready, start writing in the editor.\n\nTip: Use the input below to ask clarifying questions about requirements, constraints, or edge cases."
+  "Welcome! What should the function return if every order is cancelled? Ask me if you’re unsure."
 
 function newSession(task) {
   return {
+    id: crypto.randomUUID(),
     startedAt: Date.now(),
     endedAt: null,
     code: task.starter_code,
@@ -18,13 +18,13 @@ function newSession(task) {
     testRuns: [], // candidate-initiated runs, each with a code snapshot
     finalRun: null, // automatic run on the submitted code
     followUps: task.follow_ups.map(() => ''),
-    timeUpNotified: false,
   }
 }
 
 // Shape stored by POST /api/sessions for later analysis.
 function toPayload(task, s, health) {
   return {
+    session_id: s.id,
     task_id: task.id,
     started_at: new Date(s.startedAt).toISOString(),
     ended_at: new Date(s.endedAt).toISOString(),
@@ -47,6 +47,7 @@ export default function App() {
   const [screen, setScreen] = useState('setup') // setup | workspace | followup | review
   const [session, setSession] = useState(null)
   const [saveState, setSaveState] = useState(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -66,11 +67,22 @@ export default function App() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [attempt])
 
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [screen])
+
+  const unsaved = session && saveState?.status !== 'saved'
+  useEffect(() => {
+    if (!unsaved) return
+    function warn(event) {
+      event.preventDefault()
+      event.returnValue = true
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [unsaved])
 
   async function finishFollowUps() {
     setScreen('review')
@@ -92,10 +104,10 @@ export default function App() {
   let content
   if (loadError) {
     content = (
-      <div className="load-screen">
-        {loadError}
-        <br />
-        Start the backend: cd backend → uvicorn main:app --reload --port 8000
+      <div className="load-screen" role="alert">
+        <h1>Couldn’t load the interview</h1>
+        <p>{loadError}</p>
+        <button className="btn primary" onClick={() => { setLoadError(null); setAttempt(attempt + 1) }}>Try again</button>
       </div>
     )
   } else if (!task) {
@@ -103,6 +115,7 @@ export default function App() {
   } else if (screen === 'setup' || !session) {
     content = (
       <Setup
+        health={health}
         task={task}
         onStart={() => {
           setSession(newSession(task))
@@ -113,6 +126,7 @@ export default function App() {
   } else if (screen === 'workspace') {
     content = (
       <Workspace
+        health={health}
         task={task}
         session={session}
         setSession={setSession}
@@ -125,13 +139,8 @@ export default function App() {
   } else if (screen === 'followup') {
     content = <FollowUp task={task} session={session} setSession={setSession} onDone={finishFollowUps} />
   } else {
-    content = <Review task={task} session={session} saveState={saveState} onRestart={restart} />
+    content = <Review task={task} session={session} saveState={saveState} onRetry={finishFollowUps} onRestart={restart} />
   }
 
-  return (
-    <>
-      {content}
-      <ProtoBar health={health} />
-    </>
-  )
+  return content
 }

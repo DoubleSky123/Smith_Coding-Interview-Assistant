@@ -1,146 +1,153 @@
-# Smith: AI-Assisted Coding Interview Practice Platform
+# Smith — AI-assisted coding interview practice
 
-**CS5340 – Human-Computer Interaction · Project FALL26_9**
+**CS5340 Human-Computer Interaction, FALL26_9**
 
-## Team Members
+Kunyi Shi, Jiaxin Jia and Xinyuan Fan
 
-- Kunyi Shi
-- Jiaxin Jia
-- Xinyuan Fan
+[GitHub repository](https://github.com/DoubleSky123/Smith_Coding-Interview-Assistant)
 
-## Project Description
+Smith lets students practice a Python interview where AI assistance is allowed. The exercise asks you to total completed orders by customer. Ask the interviewer about requirements, get a hint from the coding assistant, run real Python tests, then explain your decisions and choose a practice goal.
 
-Smith simulates a coding interview in which the candidate is explicitly allowed to use AI tools. It investigates how computer science students read code, diagnose bugs, evaluate AI suggestions, and explain their own solutions while preparing for technical interviews. The target group is university students preparing for software engineering internships or entry-level roles, with varying levels of programming and AI experience.
+The working app is in `frontend/` and `backend/`. The older [Phase 3 HTML prototype](smith-prototype.html) uses simulated results. Use the app below for evaluation.
 
-Prior research suggests that reading code, diagnosing bugs, using AI, and verifying AI output are related but separate skills — and that receiving AI help does not mean a student can explain or verify the result. Existing tools such as LeetCode, HackerRank, and ChatGPT already offer practice, feedback, and assistance. What remains unclear is how students combine these resources, recognize unreliable suggestions, and judge whether they can solve or explain a problem independently.
+## Run the app from a clean checkout
 
-### Research Questions
+Use Python **3.11+** and Node **20.19+ on the 20.x line, or 22.12+** with npm. The tested Windows environment used Python 3.13.7, Node 22.18.0, npm 10.9.3 and Chrome. Use a recent browser with WebAssembly, Web Workers and JavaScript enabled.
 
-- How do students approach unfamiliar-code tasks, and where do they get stuck?
-- How do they identify a bug's cause and check whether a change fixes it?
-- When do they consult AI, and how do they verify its suggestions?
-- How do they judge whether they can explain a solution independently?
+Installations need access to PyPI and npm. After installation, the scripted demo runs locally with **no login, API key, database installation or external CDN**. The commands force scripted mode even on machines with AI credentials.
 
----
-
-## Project Files
-
-| File | Description |
-|------|-------------|
-| [Smith_Project_Phase_1_Report_5.docx](Smith_Project_Phase_1_Report_5.docx) | Phase 1 report: background research, competitor analysis, Design Thinking plan |
-| [Smith_Project_Phase_2_User_Research.docx](Smith_Project_Phase_2_User_Research.docx) | Phase 2 report: user interviews, findings, design implications |
-| [smith-prototype.html](smith-prototype.html) | Interactive prototype — open in any browser, no server needed |
-| [frontend/](frontend/) | Web app UI (React + Vite) built from the prototype |
-| [backend/](backend/) | API server (FastAPI): tasks, AI chat, session logs |
-
----
-
-## Phase 1 — Research & Planning ✓
-
-[Smith_Project_Phase_1_Report_5.docx](Smith_Project_Phase_1_Report_5.docx) covers:
-
-1. Project understanding and background research
-2. Market and competitor analysis (LeetCode, HackerRank, ChatGPT)
-3. Stakeholder identification
-4. Design Thinking milestones (Empathize, Define, Ideate, Prototype, Test)
-5. Technical foundation and implementation planning
-
-## Phase 2 — User Research ✓
-
-[Smith_Project_Phase_2_User_Research.docx](Smith_Project_Phase_2_User_Research.docx) covers:
-
-Six semi-structured interviews with CS students at various stages of interview preparation. Key findings:
-
-- Students already combine LeetCode practice with AI assistance in their own workflows
-- Some verify AI suggestions through reasoning and edge cases; others rely mainly on passing tests
-- Working code does not always mean the student can explain the solution or answer follow-up questions
-- Students want more realistic interviewer interaction and personalized feedback
-- AI explanations can be hard to follow or can displace the student's own thinking
-
-## Phase 3 — Prototype ✓
-
-[smith-prototype.html](smith-prototype.html) is a self-contained interactive prototype (HTML + CSS + JS, no backend or API keys required).
-
-### How to run
-
-Open `smith-prototype.html` in any modern browser. No installation needed.
-
-### Features
-
-- **Setup screen** — task description, difficulty, 20-minute time limit, AI-use policy
-- **Interview workspace** — editable Python code area, collapsible task spec, demo test runner, 20-minute countdown timer
-- **Two AI roles** (separate tabs, separate histories):
-  - *AI Interviewer* — clarifies requirements, asks about approach, challenges decisions; never supplies the solution
-  - *AI Coding Assistant* — explains concepts, suggests implementation patterns, reviews code
-- **Demo tests** — 4 cases simulated with heuristic grading; labeled as simulated
-- **Follow-up questions** — 3 questions asked one at a time after coding; answers preserved when navigating back
-- **Session review** — actual elapsed time, assistant message count, test run history, context-aware feedback per category, next-practice suggestions
-
-### Design decisions tied to research findings
-
-| Finding | Design response |
-|---|---|
-| Students already use AI alongside practice tools | AI assistance available from the start, no lockout period |
-| Passing tests ≠ ability to explain | Follow-up questions require verbal explanation of repeated-customer handling |
-| Want more realistic interviewer interaction | Interviewer challenges decisions and asks "why", does not supply code |
-| Want personalized feedback | Review reads actual session data: code content, message count, test runs, written answers |
-| AI can displace student thinking | Coding Assistant prompts reflection; follow-up asks student to evaluate AI use |
-
-### Prototype limitations
-
-All AI responses are scripted with keyword matching — no live model calls. Test results are heuristically simulated, not real Python execution. Review feedback is illustrative and labeled as such. The prototype runs entirely client-side.
-
----
-
-## Web App (frontend + backend)
-
-`frontend/` and `backend/` turn the prototype into a working app with real test execution, live AI roles, and session logging. The HTML prototype is kept unchanged for reference.
-
-| Part | Stack | Role |
-|---|---|---|
-| `frontend/` | React + Vite, CodeMirror | The four prototype screens; Python editor with syntax highlighting and line numbers |
-| Python tests | Pyodide in a Web Worker | Runs the candidate's code against the task's demo tests **in the browser** (real CPython via WebAssembly); candidate code never runs on the server |
-| `backend/` | FastAPI + SQLite | Serves task definitions, sends AI chat to the Claude API (keeps the API key off the browser), stores finished sessions |
-
-### Run locally
-
-Requires Python 3.10+ and Node 20+.
-
-```bash
-# Terminal 1 — backend on http://localhost:8000
-cd backend
-python -m venv .venv
-.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-copy .env.example .env            # macOS/Linux: cp .env.example .env
-uvicorn main:app --reload --port 8000
-
-# Terminal 2 — frontend on http://localhost:5173
-cd frontend
-npm install
-npm run dev
+```sh
+git clone https://github.com/DoubleSky123/Smith_Coding-Interview-Assistant.git
+cd Smith_Coding-Interview-Assistant
 ```
 
-Open http://localhost:5173. The Vite dev server forwards `/api` to the backend.
+If you already have a checkout, start at its root. Build the frontend **before** starting FastAPI so it can find `frontend/dist/`. Run one of the following blocks.
 
-**AI modes.** With `ANTHROPIC_API_KEY` set in `backend/.env`, both AI roles are live (`claude-opus-5-5` by default). Without a key, they fall back to the prototype's scripted keyword replies, so the app still works for UI development and pilot sessions at no cost. The bottom status bar shows which mode is active.
+### Windows PowerShell
 
-**Single-process run.** `cd frontend && npm run build`, then the backend also serves the built app at http://localhost:8000.
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run build
+Set-Location ../backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+$env:SMITH_AI_MODE = "scripted"
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
 
-### API
+### macOS or Linux
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/health` | AI mode (`live` / `scripted`) and model |
-| GET | `/api/tasks`, `/api/tasks/{id}` | Task list / full task (spec, starter code, tests, follow-up questions) |
-| POST | `/api/chat` | One AI reply. Body: `role` (`interviewer` / `assistant`), message history, current code, time left, latest test summary |
-| POST | `/api/sessions` | Save a finished session |
-| GET | `/api/sessions`, `/api/sessions/{id}` | List / read saved sessions for analysis |
+```sh
+cd frontend
+npm ci
+npm run build
+cd ../backend
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+SMITH_AI_MODE=scripted .venv/bin/python -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
 
-### Where things live
+Open [Smith on localhost](http://127.0.0.1:8000). [Health](http://127.0.0.1:8000/api/health) should return `{"ok":true,"ai_mode":"scripted","model":null}`. Stop the server with Ctrl+C.
 
-- **Tasks** (spec, starter code, tests, follow-ups): `backend/tasks.py`
-- **AI role prompts and model settings**: `backend/ai.py` (`SMITH_MODEL`, `SMITH_EFFORT` in `.env`)
-- **Scripted fallback replies**: `backend/scripted_ai.py`
-- **Review feedback rules**: `frontend/src/lib/feedback.js`
-- **Session logs**: `backend/smith.db` (SQLite). Each session stores the final code, both chat logs with timestamps, every test run with a snapshot of the code at that moment, an automatic test run on the submitted code, follow-up answers, and timings. The file contains participant data, so it is gitignored and should stay local.
+### Development with hot reload
+
+After installing the dependencies above, run these commands in two terminals, each starting at the project root.
+
+| Terminal | PowerShell | macOS / Linux |
+| --- | --- | --- |
+| API | `cd backend` then `.\.venv\Scripts\python.exe -m uvicorn main:app --reload --port 8000` | `cd backend` then `.venv/bin/python -m uvicorn main:app --reload --port 8000` |
+| UI | `cd frontend` then `npm.cmd run dev` | `cd frontend` then `npm run dev` |
+
+Open the address Vite prints, usually [localhost:5173](http://localhost:5173). Vite forwards `/api` to `127.0.0.1:8000`. The UI at port 8000 is the last production build. Rebuild after changing the frontend to update it.
+
+## Five-minute walkthrough
+
+1. **Start.** Check the AI mode and choose **Start interview**. The 20-minute coding timer is advisory. At zero you can keep working or move on.
+2. **Clarify.** In **Interviewer**, select the example question about cancelled orders, edit it if desired and send. In **Coding help**, ask about repeated customers. Enter sends and Shift+Enter inserts a line break. The scripted roles use keywords and cannot inspect your specific code.
+3. **Verify.** Run the untouched starter. Expect 0/4. Replace it with the example below and select **Run tests** or press Ctrl+Enter / Cmd+Enter in the editor. Expect 3/4. Look for the printed output and compare Alice’s expected 500 with the returned 200.
+4. **Correct.** Replace the assignment with `totals[name] = totals.get(name, 0) + order["amount_cents"]`. The previous result becomes stale. Run again for 4/4. For a review showing a failing case, submit the 3/4 version instead.
+5. **Explain.** Choose **Finish coding → Follow-up**, then **Start follow-up**. Smith locks and checks the code again. This automatic run is separate from manual test runs. Refer to the code, results or chat while answering three untimed questions. Back preserves answers.
+6. **Review.** Select **Finish & review**. Check the save status, read **Practice next** and expand the test history. Feedback uses test outcomes and activity. It cannot judge the reasoning in a written answer. If a save fails, stay on the page and select **Retry save**.
+
+```python
+def summarize_orders(orders):
+    totals = {}
+    for order in orders:
+        if order["status"] == "completed":
+            name = order["customer"]
+            totals[name] = order["amount_cents"]
+            print(name, totals[name])
+    return totals
+
+print("Checking my totals")
+```
+
+Desktop users can switch between side-by-side and stacked views. On narrow screens, switch between **Task**, **Code** and **AI chat**. In the editor, Escape followed by Tab lets you leave the editor using the keyboard.
+
+## Run the automated tests
+
+Run from the checkout root after the clean setup. The API tests use a temporary SQLite database. Browser tests rebuild the UI, start a separate scripted API on port 8131 and use `backend/smith-e2e.db`. Leave that port free. Both suites avoid the study database.
+
+```powershell
+# Windows PowerShell
+Set-Location backend
+.\.venv\Scripts\python.exe -m unittest -v
+Set-Location ../frontend
+npm.cmd test
+npx.cmd playwright install chromium
+npm.cmd run test:e2e
+```
+
+```sh
+# macOS or Linux
+cd backend
+.venv/bin/python -m unittest -v
+cd ../frontend
+npm test
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser download is only needed for the end-to-end suite. To use installed Google Chrome, skip the download and run `$env:SMITH_BROWSER = "chrome"` before `npm.cmd run test:e2e` in PowerShell, or use `SMITH_BROWSER=chrome npm run test:e2e` in a POSIX shell. The automated checks cover API validation, feedback selection, role switching, save retries, Python timeouts and the mobile workflow.
+
+## Architecture and data
+
+| Component | Responsibility |
+| --- | --- |
+| React, Vite, CodeMirror | Four screens, independent chat drafts, Python editing and rule-based feedback in [feedback.js](frontend/src/lib/feedback.js) |
+| Pyodide 0.29.5 | Runs Python in a browser worker. [prepare-python.js](frontend/prepare-python.js) copies the runtime from npm before dev/build. The worker restarts after a five-second execution timeout. |
+| FastAPI, Uvicorn, SQLite | [API](backend/main.py), [task and per-case coaching](backend/tasks.py), [scripted replies](backend/scripted_ai.py), [optional live AI](backend/ai.py) |
+| Dependency manifests | [Python pins](backend/requirements.txt), [frontend packages](frontend/package.json), [npm lockfile](frontend/package-lock.json) |
+
+Code runs in the browser. Chat requests send code, time remaining, test context and role history to FastAPI. The completed session includes code snapshots, printed output, test results, timestamps, both conversations and answers. The app keeps unsaved work in memory. Refreshing can discard it. The local theme preference persists.
+
+**For local use.** The session endpoints have no authentication. Keep the server on loopback, use synthetic examples, get consent for study logs and keep databases, raw study data and keys out of Git. Set `SMITH_DB` before launch to choose a separate SQLite file. The default is `backend/smith.db`.
+
+### Optional live chat
+
+Copy [backend/.env.example](backend/.env.example) to `backend/.env` if you need live chat. Set `ANTHROPIC_API_KEY` and a model your account can access via `SMITH_MODEL`. Remove any forced `SMITH_AI_MODE=scripted` setting from the shell and file, then restart FastAPI. Live chat sends conversation and coding context to Anthropic and can incur charges. Health reports configuration only. It does not test provider access. The default demo and automated tests use scripted replies.
+
+### API reference
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | `/api/health` | Mode and configured model |
+| GET | `/api/tasks`, `/api/tasks/{id}` | Task list and full specification |
+| POST | `/api/chat` | A reply for the `interviewer` or `assistant` role |
+| POST | `/api/sessions` | Stores a session. Retrying the same payload with the same optional UUIDv4 `session_id` returns the original ID. A different payload with that ID returns 409. |
+| GET | `/api/sessions?limit=50`, `/api/sessions/{id}` | Session summaries (limit 1–200) and a single saved record |
+
+### Troubleshooting
+
+- **API works but the page returns 404.** Run `npm run build` in `frontend` and restart FastAPI from `backend`.
+- **Python fails to load.** Run `npm ci` then `npm run build`. Check that `frontend/dist/pyodide/pyodide.asm.wasm` exists. Open the app through localhost.
+- **Connection error.** Check the health link and port 8000. Restore the API before retrying a chat or save. Keep the current tab open.
+- **Tests time out.** Check loop termination, then rerun. The next run starts a fresh worker.
+- **Windows script policy blocks npm.** Use `npm.cmd` and the virtual environment’s Python executable as shown above. Activation is optional.
+
+## Research and iteration
+
+[Phase 1](Smith_Project_Phase_1_Report_5.docx) describes the problem, competitors and plan. [Phase 2](Smith_Project_Phase_2_User_Research.docx) covers six interviews on code comprehension, debugging, verifying AI suggestions and explaining solutions. Those interviews are separate from the three-person usability study.
+
+In the usability study, one of three participants independently completed each of the opening and closing tasks. All three independently completed coding verification. The separate final report (`Smith_Final_Report.pdf`) maps F1–F5 to the implementation, examines all ten Nielsen heuristics and documents the remaining need for a human retest.

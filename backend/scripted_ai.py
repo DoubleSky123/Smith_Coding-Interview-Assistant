@@ -4,7 +4,12 @@ Used when no API key is configured, so the app still runs end to end
 (useful for UI work, demos, and pilot sessions without API cost).
 """
 
+import re
+
 INTERVIEWER_BANK = [
+    (["cancel", "ignore"],
+     "Only completed orders count. Leave out customers who only have cancelled orders. "
+     "What would you expect if every order were cancelled?"),
     (["hello", "hi", "hey", "good morning", "good afternoon"],
      "Welcome. Take a moment to read the task spec — there's no rush to start coding immediately. "
      "What's your first read of what the function needs to do?"),
@@ -51,12 +56,18 @@ INTERVIEWER_FALLBACK = [
 ]
 
 ASSISTANT_BANK = [
-    (["help", "stuck", "lost", "confused", "where do i start", "how to start", "how do i begin"],
+    (["repeated", "same customer", "multiple orders", "duplicate"],
+     "Trace the two completed orders for Alice. After 300 cents and another 200, her total should be 500. "
+     "Print the running total inside your loop and run the tests. Does the second order add to or replace the first?"),
+    (["show me code", "show code", "give me code", "write the code", "solution", "implementation example"],
      "Here's the core pattern:\n\n```python\nresult = {}\nfor order in orders:\n    if order['status'] == 'completed':\n"
      "        customer = order['customer']\n        result[customer] = result.get(customer, 0) + order['amount_cents']\n"
      "return result\n```\n\nThe key insight is `dict.get(key, 0)` — it returns the existing value if the key is "
      "present, or 0 if the key is new. That way you can add to the total without first checking whether the "
      "customer exists in the dict."),
+    (["hint", "stuck", "lost", "confused", "where do i start", "how to start", "how do i begin"],
+     "Trace two completed orders for Alice, first 300 cents and then 200. "
+     "What information do you need to keep after the first order so the second brings the total to 500?"),
     (["dict.get", ".get(", "default value", "key error", "keyerror", "how does get"],
      "`dict.get(key, default)` looks up `key` in the dict. If the key exists, it returns its value. If not, it "
      "returns `default` without raising a `KeyError`.\n\nThese two are equivalent:\n\n```python\n# Without .get:\n"
@@ -97,6 +108,9 @@ ASSISTANT_BANK = [
      "3. `return` inside the loop — exits after first order\n"
      "4. First occurrence not handled — using `+=` on a missing key raises `KeyError`\n\n"
      "Add a temporary `print(result)` inside the loop to watch it build up."),
+    (["help"],
+     "Start by deciding which orders should count. What should the result look like if every order is cancelled? "
+     "Ask for a hint, a code review checklist, or an implementation example."),
 ]
 
 ASSISTANT_FALLBACK = [
@@ -116,7 +130,9 @@ def scripted_reply(role: str, text: str, user_turns: int) -> str:
     )
     lowered = text.lower()
     for keywords, reply in bank:
-        if any(k in lowered for k in keywords):
+        # Keep intentional prefix matches like 'clarif', but don't greet 'think' as 'hi'.
+        if any(re.search(r"\b" + re.escape(k) + (r"\b" if k in {"hi", "ai", "hey"} else ""), lowered)
+               for k in keywords):
             return reply
     # Cycle through fallbacks based on how far into the conversation we are.
     return fallback[(user_turns - 1) % len(fallback)]

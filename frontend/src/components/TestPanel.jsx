@@ -1,60 +1,58 @@
+import { CheckCircle2, ChevronDown, CircleX, Terminal } from 'lucide-react'
 import { passCount } from '../lib/feedback.js'
 
-export default function TestPanel({ run, running, open, onToggle, onRun }) {
-  const passed = passCount(run)
-  const total = run?.results?.length ?? 0
+export function TestResults({ run }) {
+  if (!run) return <p>Run the tests to compare return values and see your print output.</p>
+  return (
+    <>
+      {run.stdout && <div className="printed"><strong>Program output</strong><pre>{run.stdout}</pre></div>}
+      {run.error && <div className="error" role="alert">{run.error}</div>}
+      {run.results?.toSorted((a, b) => Number(a.passed) - Number(b.passed)).map((r) => (
+        <details key={r.name} className="case" open={!r.passed || !!r.stdout}>
+          <summary>
+            {r.passed ? <CheckCircle2 className="success" aria-label="Passed" /> : <CircleX className="failure" aria-label="Failed" />}
+            {r.name}<ChevronDown className="chevron" />
+          </summary>
+          <div className="values">
+            <span>Expected</span><code>{r.expected}</code>
+            {r.error ? <><span>Error</span><code className="failure">{r.error}</code></> :
+              <><span>Returned</span><code>{r.got}</code></>}
+            {r.stdout && <><span>Printed</span><pre>{r.stdout}</pre></>}
+          </div>
+        </details>
+      ))}
+      {run.results && !run.stdout && !run.results.some(r => r.stdout) &&
+        <p className="subtle">No printed output. Use <code>print()</code> in your function and run again to inspect values.</p>}
+    </>
+  )
+}
 
-  let tally = '— not run yet'
-  let tallyColor
-  if (running) tally = '— running…'
-  else if (run?.error) {
-    tally = '— error'
-    tallyColor = 'var(--err)'
-  } else if (run) {
-    tally = `${passed}/${total} passing`
-    tallyColor = passed === total ? 'var(--acc)' : passed === 0 ? 'var(--err)' : 'var(--warn)'
-  }
+export default function TestPanel({ run, running, stale, open, onToggle }) {
+  const passed = passCount(run)
+  const total = run?.results?.length
+  let status = 'Not run'
+  if (running) status = 'Running…'
+  else if (stale) status = 'Code changed · Run again'
+  else if (run?.error) status = 'Check error'
+  else if (run) status = passed + '/' + total + ' passed'
 
   return (
-    <div className="test-panel">
-      <div className="test-header" onClick={onToggle}>
-        <div className="test-title">
-          <span style={{ color: 'var(--acc)' }}>⬡</span>
-          Demo Tests
-          <span id="test-tally" style={{ color: tallyColor }}>
-            {tally}
-          </span>
-        </div>
-        <button
-          className="btn btn-ghost btn-sm"
-          disabled={running}
-          onClick={(e) => {
-            e.stopPropagation()
-            onRun()
-          }}
-        >
-          ▶ Run
-        </button>
+    <section className="test-panel">
+      <button className="panel-title" onClick={onToggle} aria-expanded={open} aria-controls="test-details">
+        <Terminal /> Tests &amp; output
+        <span role="status" className={running || !run ? '' : stale ? 'warning' : passed === total ? 'success' : 'failure'}>
+          {status}
+        </span>
+        <ChevronDown className="chevron" />
+      </button>
+      <div className="test-results" id="test-details" hidden={!open} key={run?.at}>
+        {running ? <p>Running Python in your browser…</p> : (
+          <>
+            {stale && <p className="warning">These results belong to the previous code.</p>}
+            <TestResults run={run} />
+          </>
+        )}
       </div>
-      <div className={`test-results${open ? '' : ' closed'}`}>
-        {running && !run && <div className="test-banner">Loading Python and running tests… (first run downloads the runtime)</div>}
-        {run?.error && <div className="test-banner err">{run.error}</div>}
-        {run?.results?.map((r) => (
-          <div key={r.name} className={`tc ${r.passed ? 'pass' : 'fail'}`}>
-            <div className="tc-icon">{r.passed ? '✓' : '✗'}</div>
-            <div>
-              <div className="tc-name">{r.name}</div>
-              <div className="tc-row">Expected: {r.expected}</div>
-              {r.error ? (
-                <div className="tc-row tc-err">Error: {r.error}</div>
-              ) : (
-                <div className="tc-row">Got: {r.got}</div>
-              )}
-              {r.stdout && <div className="tc-row">stdout: {r.stdout.trimEnd()}</div>}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+    </section>
   )
 }

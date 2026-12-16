@@ -5,7 +5,7 @@ import { tags as t } from '@lezer/highlight'
 
 // Colors come from the CSS variables in styles.css, so light/dark theme switching just works.
 const theme = EditorView.theme({
-  '&': { height: '100%', backgroundColor: 'var(--bg)', color: 'var(--fg)', fontSize: '13px' },
+  '&': { height: '100%', backgroundColor: 'var(--surf)', color: 'var(--fg)', fontSize: '14px' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.65' },
   '.cm-content': { caretColor: 'var(--acc)', padding: '12px 0' },
   '.cm-gutters': {
@@ -14,7 +14,7 @@ const theme = EditorView.theme({
     border: 'none',
     borderRight: '1px solid var(--border)',
   },
-  '.cm-activeLine': { backgroundColor: 'rgba(0,255,65,.04)' },
+  '.cm-activeLine': { backgroundColor: 'var(--acc-dim)' },
   '.cm-activeLineGutter': { backgroundColor: 'var(--surf2)', color: 'var(--fg2)' },
   '&.cm-focused .cm-cursor': { borderLeftColor: 'var(--acc)' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection':
@@ -33,15 +33,18 @@ const highlight = HighlightStyle.define([
 
 const extensions = [
   python(),
+  EditorView.lineWrapping,
   indentUnit.of('    '),
   syntaxHighlighting(highlight),
   EditorView.contentAttributes.of({ 'aria-label': 'Python code editor' }),
 ]
 
-export default function CodeEditor({ value, onChange }) {
+export default function CodeEditor({ value, onChange, readOnly }) {
   return (
     <CodeMirror
       value={value}
+      readOnly={readOnly}
+      editable={!readOnly}
       onChange={onChange}
       theme={theme}
       extensions={extensions}

@@ -1,15 +1,16 @@
 async function request(path, options = {}) {
   let res
   try {
-    res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...options })
-  } catch {
-    throw new Error('Could not reach the Smith backend. Is it running on port 8000?')
+    res = await fetch(path, { headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(45000), ...options })
+  } catch (err) {
+    if (err.name === 'TimeoutError') throw new Error('The request timed out. Please try again.')
+    throw new Error('Cannot connect to Smith. Check the connection and try again.')
   }
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     if (typeof body.detail === 'string') throw new Error(body.detail)
     // The Vite dev proxy answers with a bare 5xx when the backend isn't running.
-    if (res.status >= 500) throw new Error(`Backend error or unreachable (${res.status}). Is it running on port 8000?`)
+    if (res.status >= 500) throw new Error('Smith is temporarily unavailable. Please try again.')
     throw new Error(`Request failed (${res.status})`)
   }
   return body

@@ -2,7 +2,7 @@
    Running in the browser means no candidate code ever executes on the server. */
 
 // 0.29.x (Python 3.13). The newer 314.x line fails to load via importScripts in a classic worker.
-const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js'
+const PYODIDE_URL = self.location.origin + '/pyodide/'
 
 // Executes the candidate's code in a fresh namespace, then calls the target
 // function once per test. Returns a JSON string: {results: [...]} or {error}.
@@ -27,10 +27,10 @@ def _smith_run():
     except SyntaxError as e:
         return json.dumps({"error": f"{type(e).__name__}: {e.msg} (line {e.lineno})"})
     except BaseException as e:
-        return json.dumps({"error": _smith_err(e)})
+        return json.dumps({"error": _smith_err(e), "stdout": out.getvalue()[-2000:]})
     fn = ns.get(_smith_fn)
     if not callable(fn):
-        return json.dumps({"error": f"Function {_smith_fn}() is not defined in your code."})
+        return json.dumps({"error": f"Define a function named {_smith_fn}() and try again.", "stdout": out.getvalue()[-2000:]})
     results = []
     for t in tests:
         buf = io.StringIO()
@@ -44,15 +44,15 @@ def _smith_run():
             r["error"] = _smith_err(e)
         r["stdout"] = buf.getvalue()[-2000:]
         results.append(r)
-    return json.dumps({"results": results})
+    return json.dumps({"results": results, "stdout": out.getvalue()[-2000:]})
 
 _smith_run()
 `
 
 let ready
 try {
-  importScripts(PYODIDE_URL)
-  ready = self.loadPyodide().then(
+  importScripts(PYODIDE_URL + 'pyodide.js')
+  ready = self.loadPyodide({ indexURL: PYODIDE_URL }).then(
     (py) => {
       self.postMessage({ type: 'ready' })
       return py
@@ -65,7 +65,7 @@ try {
 } catch (err) {
   self.postMessage({
     type: 'load-error',
-    error: `Could not download the Python runtime (Pyodide). Check your internet connection. (${err.message})`,
+    error: 'Could not load Python. Retry the tests. If this continues, restart the app using the README.',
   })
 }
 

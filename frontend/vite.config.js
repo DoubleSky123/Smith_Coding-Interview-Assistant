@@ -7,6 +7,6 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 1000 },
   server: {
     // Forward API calls to the FastAPI dev server, so no CORS setup is needed.
-    proxy: { '/api': 'http://localhost:8000' },
+    proxy: { '/api': 'http://127.0.0.1:8000' },
   },
 })

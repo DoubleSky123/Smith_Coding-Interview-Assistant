@@ -6,6 +6,9 @@ __pycache__/
 # Node
 node_modules/
 frontend/dist/
+frontend/public/pyodide/
+frontend/test-results/
+frontend/playwright-report/
 
 # Local config and data
 .env

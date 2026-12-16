@@ -13,16 +13,15 @@ TASKS = [
     {
         "id": "summarize-orders",
         "title": "summarize_orders(orders)",
+        "display_name": "Summarize customer orders",
         "function_name": "summarize_orders",
         "category": "Implementation",
         "difficulty": "Medium",
         "language": "Python",
         "time_limit_sec": 20 * 60,
         "summary": (
-            "Implement a function that processes a list of customer orders and returns each "
-            "customer's total from completed orders only. Cancelled orders are ignored. The "
-            "function handles empty input, customers who only have cancelled orders, and multiple "
-            "orders from the same customer, using integer cents to avoid floating-point ambiguity."
+            "Write a Python function that adds up each customer’s completed orders in cents. "
+            "Ignore cancelled orders and leave out customers with no completed orders."
         ),
         "signature": "def summarize_orders(orders: list[dict]) -> dict:",
         "input_heading": "Each order contains",
@@ -67,16 +66,19 @@ summarize_orders([
         "tests": [
             {
                 "name": "Empty input returns {}",
+                "practice": "Trace the function with an empty list. Check what it returns when the loop runs zero times.",
                 "args": [[]],
                 "expected": {},
             },
             {
                 "name": "Cancelled orders are ignored",
+                "practice": "Trace one cancelled order for Alice. Check whether your code creates a customer entry before checking the status.",
                 "args": [[{"customer": "Alice", "status": "cancelled", "amount_cents": 500}]],
                 "expected": {},
             },
             {
                 "name": "Multiple orders for same customer are summed",
+                "practice": "Trace Alice’s two completed orders. Print her total after each update. It should go from 300 to 500 cents. Check whether the second update replaces the first.",
                 "args": [[
                     {"customer": "Alice", "status": "completed", "amount_cents": 300},
                     {"customer": "Alice", "status": "completed", "amount_cents": 200},
@@ -85,6 +87,7 @@ summarize_orders([
             },
             {
                 "name": "Multiple customers returned correctly",
+                "practice": "Trace the mixed orders for Alice, Bob and Carol. Keep Alice’s and Bob’s totals separate and check why Carol should be absent.",
                 "args": [[
                     {"customer": "Alice", "status": "completed", "amount_cents": 1000},
                     {"customer": "Bob", "status": "completed", "amount_cents": 750},

@@ -1,6 +1,4 @@
-// Rule-based review feedback, carried over from the prototype but driven by
-// real test results. Labeled "illustrative" in the UI.
-
+// Use observed behavior only. These prompts do not grade the meaning of an answer.
 export function passCount(run) {
   if (!run || run.error || !run.results) return null
   return run.results.filter((r) => r.passed).length
@@ -19,94 +17,44 @@ export function summarizeRun(run) {
   return `${total - failing.length}/${total} tests passed. Failing: ${details}`
 }
 
-function looksUnfinished(code) {
-  return /\bTODO\b/.test(code) || !/\breturn\b/.test(code)
+
+export function nextPractice(task, session) {
+  const { finalRun, followUps, testRuns, code } = session
+  const passed = passCount(finalRun)
+  if (passed === null) {
+    const error = finalRun?.error || 'No test result'
+    let action = 'Check the reported line and rerun the tests before changing the algorithm.'
+    if (/timed out/i.test(error)) action = 'Trace your loop with one order. Check that each iteration advances and that the loop ends.'
+    else if (/runtime|worker|load Python|start Python/i.test(error)) action = 'Reload the practice app and run the tests again. This run cannot tell you whether the solution is correct.'
+    else if (/function named/i.test(error)) action = 'Restore the function signature from the task and rerun the tests.'
+    return { title: 'Get the tests running', evidence: error, action }
+  }
+  const failed = finalRun.results.find(r => !r.passed)
+  if (failed) {
+    const test = task.tests.find(t => t.name === failed.name)
+    const action = failed.error ? 'Trace the input that triggered this exception. Check the named variable or key at the reported line, then rerun this case.'
+      : failed.got === 'None' ? 'This call returned None. Check that the function returns a dictionary on every path, including when the loop never runs.'
+      : test?.practice || 'Trace this input one step at a time and find where the actual value differs.'
+    return { title: 'Recheck the failing case', evidence: failed.name + '\n' +
+      (failed.error || 'Expected ' + failed.expected + ' · Returned ' + failed.got), action }
+  }
+  const evidence = 'All ' + passed + ' example tests passed.'
+  if (!testRuns.some(run => run.code === code && run.results)) {
+    return { title: 'Verify the final edit', evidence: evidence + ' You didn’t complete a manual run on this version.',
+      action: 'Before finishing, predict the output for the repeated customer case. Run the tests yourself and compare your prediction with the returned value.' }
+  }
+  const gap = followUps.findIndex(answer => !answer.trim())
+  if (gap !== -1) {
+    return { title: 'Practice your explanation', evidence: evidence + ' Question ' + (gap + 1) + ' was skipped.',
+      action: 'Give a one-minute answer to this question. ' + task.follow_ups[gap] }
+  }
+  return { title: 'Test a zero-cent order', evidence: evidence + ' None uses a completed order worth zero.',
+    action: 'Add one completed order for Alice worth 0 cents. Predict whether Alice should appear, then print the result and check for an entry of 0.' }
 }
 
-export function buildFeedback({ code, answers, testRuns, finalRun, assistantMsgs }) {
-  const total = finalRun?.results?.length ?? 0
-  const passed = passCount(finalRun)
-  const ranTests = testRuns.length > 0
-  const usedAI = assistantMsgs > 0
-
-  let implementation
-  if (looksUnfinished(code)) {
-    implementation =
-      'The submitted code still contains a TODO or never returns a value. Next time, focus on completing the core logic first — even a minimal working solution reveals more than a stub.'
-  } else if (!finalRun || finalRun.error) {
-    implementation = `Your final code couldn't be checked: ${finalRun?.error ?? 'no test result'}. Read the error and the line it points to before changing anything else.`
-  } else if (passed === total) {
-    implementation = `Your final code passes all ${total} demo tests. The demo tests only cover the spec's examples — consider which other valid inputs could still break it.`
-  } else {
-    const failing = finalRun.results.filter((r) => !r.passed).map((r) => r.name)
-    implementation = `Your final code passes ${passed} of ${total} demo tests. Still failing: ${failing.join('; ')}. Trace one failing case by hand and compare it with what your code returns.`
-  }
-
-  const explanation =
-    answers[0] && answers[0].trim().length > 20
-      ? 'You explained how your implementation handles the scenario in question 1. In a real interview, tie the explanation to your code — name the exact step and data structure where it happens.'
-      : 'Question 1 was left blank or very short. Tracing your own code on a concrete example is a core interview skill — practice it out loud or in writing.'
-
-  let verification
-  if (!ranTests) {
-    verification =
-      'You never ran the demo tests during coding. Running tests early — even on an incomplete implementation — surfaces structural problems before they compound.'
-  } else if (answers[1] && answers[1].trim().length > 15) {
-    verification =
-      passed === total
-        ? `You ran the tests ${testRuns.length} time${testRuns.length > 1 ? 's' : ''} and described an edge case. Consider whether there are inputs beyond the demo cases worth checking.`
-        : `You ran tests and described an edge case, but the final code still fails some tests. Compare what you expected with what the code actually returns.`
-  } else {
-    verification = `You ran the tests ${testRuns.length} time${testRuns.length > 1 ? 's' : ''} but didn't describe an edge case in the follow-up. Showing that you thought about boundaries matters as much as passing tests.`
-  }
-
-  const aiUse = !usedAI
-    ? "You didn't use the AI Coding Assistant. That's fine, but using it to check edge cases or get a second read on your approach is part of the intended workflow."
-    : answers[2] && answers[2].trim().length > 15
-      ? 'You reflected on your use of the assistant. The key skill is evaluating suggestions rather than accepting them wholesale — make sure you can explain every line it produced.'
-      : `You sent ${assistantMsgs} message${assistantMsgs > 1 ? 's' : ''} to the assistant but didn't reflect on it in the follow-up. Practice articulating which suggestions you used and why.`
-
-  return [
-    { icon: '⬡', title: 'Implementation', body: implementation },
-    { icon: '◎', title: 'Explanation', body: explanation },
-    { icon: '◈', title: 'Verification', body: verification },
-    { icon: '⟡', title: 'Use of AI', body: aiUse },
-  ]
-}
-
-export function buildSuggestions({ code, answers, testRuns, finalRun, assistantMsgs }) {
-  const total = finalRun?.results?.length ?? 0
-  const passed = passCount(finalRun)
-  const out = []
-  if (looksUnfinished(code) || finalRun?.error) {
-    out.push(
-      'Practice the accumulator pattern from scratch: iterate over a list, filter by a field, and build a dict of totals. It appears in many interview problems under different guises.',
-    )
-  }
-  if (!testRuns.length || passed !== total) {
-    out.push(
-      "Before submitting, trace each test case by hand. If your mental model and your code disagree, that's the most useful thing to debug — more than trying a random fix.",
-    )
-  }
-  if (!answers[0] || answers[0].trim().length < 30) {
-    out.push(
-      'After solving any problem, practice a one-minute verbal walkthrough: your data structure, what you iterate over, what you check, and what you accumulate.',
-    )
-  }
-  if (!answers[1] || answers[1].trim().length < 20) {
-    out.push(
-      'Before coding, name the edge cases out loud: empty input, everything filtered out, duplicate keys. Interviewers expect this before you type the first line.',
-    )
-  }
-  out.push(
-    assistantMsgs > 0
-      ? 'When the assistant suggests code, resist copying it immediately. Read it, explain it back in your own words, then decide whether to use it and why.'
-      : 'Try using the AI assistant to review a finished solution — ask about edge cases or simplifications — then verify every suggestion yourself before accepting it.',
-  )
-  out.push(
-    'Try a variation: return a dict of lists (grouping orders by customer) rather than summing. Same pattern, different accumulation — a good test of whether you understand the shape of the problem.',
-  )
-  return out.slice(0, 4)
+export function resultLabel(run) {
+  const passed = passCount(run)
+  return passed === null ? 'No result' : passed + '/' + run.results.length + ' passed'
 }
 
 export function formatClock(secs) {
