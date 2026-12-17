@@ -6,7 +6,10 @@ import anthropic
 
 from tasks import task_as_text
 
-MODEL = os.getenv("SMITH_MODEL", "claude-opus-5-5")
+# SMITH_AI_PROVIDER=bedrock routes calls through AWS Bedrock (uses the standard AWS credential chain).
+PROVIDER = os.getenv("SMITH_AI_PROVIDER", "anthropic").lower()
+BEDROCK = PROVIDER == "bedrock"
+MODEL = os.getenv("SMITH_MODEL", "us.anthropic.claude-sonnet-4-6" if BEDROCK else "claude-opus-5-5")
 # Chat turns are short; low effort keeps replies fast. Raise via env if quality needs it.
 EFFORT = os.getenv("SMITH_EFFORT", "low")
 
@@ -55,13 +58,18 @@ _client: anthropic.AsyncAnthropic | None = None
 def live_ai_enabled() -> bool:
     if os.getenv("SMITH_AI_MODE", "").lower() == "scripted":
         return False
+    if BEDROCK:
+        return True
     return bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
 
 
 def _get_client() -> anthropic.AsyncAnthropic:
     global _client
     if _client is None:
-        _client = anthropic.AsyncAnthropic()
+        if BEDROCK:
+            _client = anthropic.AsyncAnthropicBedrock(aws_region=os.getenv("AWS_REGION", "us-east-1"))
+        else:
+            _client = anthropic.AsyncAnthropic()
     return _client
 
 
@@ -97,17 +105,26 @@ async def live_reply(
         ],
     })
 
-    response = await _get_client().beta.messages.create(
-        model=MODEL,
-        max_tokens=16000,
-        system=system,
-        messages=messages,
-        output_config={"effort": EFFORT},
-        cache_control={"type": "ephemeral"},
-        # On a policy decline, let the API retry on its default fallback model.
-        betas=["server-side-fallback-2026-07-01"],
-        fallbacks="default",
-    )
+    if BEDROCK:
+        # Bedrock does not offer the first-party beta features (server-side fallback, top-level cache_control).
+        response = await _get_client().messages.create(
+            model=MODEL,
+            max_tokens=16000,
+            system=system,
+            messages=messages,
+        )
+    else:
+        response = await _get_client().beta.messages.create(
+            model=MODEL,
+            max_tokens=16000,
+            system=system,
+            messages=messages,
+            output_config={"effort": EFFORT},
+            cache_control={"type": "ephemeral"},
+            # On a policy decline, let the API retry on its default fallback model.
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        )
 
     if response.stop_reason == "refusal":
         return "Sorry, I can't help with that request. Try rephrasing it in terms of the task."
