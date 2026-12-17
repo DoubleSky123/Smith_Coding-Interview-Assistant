@@ -85,6 +85,10 @@ print("Checking my totals")
 
 Desktop users can switch between side-by-side and stacked views. On narrow screens, switch between **Task**, **Code** and **AI chat**. In the editor, Escape followed by Tab lets you leave the editor using the keyboard.
 
+## Reproducibility check
+
+On December 16, 2026, Fanchao Yu tested Smith and reported that the interview workflow ran smoothly. The test revealed no code issues, so no fixes were needed.
+
 ## Run the automated tests
 
 Run from the checkout root after the clean setup. The API tests use a temporary SQLite database. Browser tests rebuild the UI, start a separate scripted API on port 8131 and use `backend/smith-e2e.db`. Leave that port free. Both suites avoid the study database.
